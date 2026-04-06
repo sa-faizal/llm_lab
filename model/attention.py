@@ -15,16 +15,16 @@ class AttentionHead(nn.Module):
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        BS, SL, HS = x.shape # BS, SL, head_size
-        q = self.queries(x) # BS, SL, HS
-        k = self.keys(x) # BS, SL, HS
-        v = self.values(x) # BS, SL, HS
+        BS, SL, _ = x.shape  # (BS, SL, embed_size)
+        q = self.queries(x)  # (BS, SL, head_size)
+        k = self.keys(x)  # (BS, SL, head_size)
+        v = self.values(x)  # (BS, SL, head_size)
 
-        attention_w = q @ k.transpose(-2,-1) * k.shape[-1]**-0.5 # BS, SL, SL
-        attention_w = attention_w.masked_fill(self.tril[:SL,:SL]==0, float('-inf'))
-        attention_scores = F.softmax(attention_w,dim=-1) # BS, SL, SL
-        attention_scores = self.dropout(attention_scores) # BS, SL, SL
-        
-        x = attention_scores @ v # BS, SL, HS
-        return x
+        attention_w = q @ k.transpose(-2, -1) * k.shape[-1] ** -0.5  # (BS, SL, SL); scale uses head_size
+        attention_w = attention_w.masked_fill(self.tril[:SL, :SL] == 0, float("-inf"))
+        attention_scores = F.softmax(attention_w, dim=-1)  # (BS, SL, SL)
+        attention_scores = self.dropout(attention_scores)  # (BS, SL, SL)
+
+        out = attention_scores @ v  # (BS, SL, head_size)
+        return out
 
